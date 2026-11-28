@@ -1,0 +1,1485 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Veda Fashion Hub — Batch Product Studio</title>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- JSZip CDN for bundling processed batch images -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#faf5ff',
+              100: '#f3e8ff',
+              200: '#e9d5ff',
+              300: '#d8b4fe',
+              400: '#c084fc',
+              500: '#a855f7',
+              600: '#9333ea',
+              700: '#7e22ce',
+              800: '#6b21a8',
+              900: '#581c87',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom checkerboard pattern for transparent PNG previews */
+    .checkerboard {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    /* Clean touch-friendly range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #e9d5ff;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #7e22ce;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(107, 33, 168, 0.35);
+      margin-top: -7px;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #faf5ff;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d8b4fe;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-brand-50/60 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-200 selection:text-brand-900">
+
+  <!-- Toast Notification Container (replaces alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top App Header -->
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-brand-900 via-brand-800 to-purple-900 text-white shadow-lg border-b border-brand-700/60">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center shadow-inner shrink-0">
+          <!-- Garment / Hanger Studio Icon -->
+          <svg class="w-6 h-6 text-brand-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6a2 2 0 10-2-2c0 .74.4 1.38 1 1.72V7l-8.2 5.47A1.5 1.5 0 003.63 15h16.74a1.5 1.5 0 00.83-2.53L13 7V5.72A2 2 0 0012 6z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15v3a2 2 0 002 2h10a2 2 0 002-2v-3" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none">Veda Fashion Hub</h1>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-500/40 border border-brand-300/30 text-brand-100">Batch Studio</span>
+          </div>
+          <p class="text-xs text-brand-200 mt-0.5">AI Cutout • Studio Backdrop • Listing Resize • Hosting Compress</p>
+        </div>
+      </div>
+
+      <!-- Engine Status Pill -->
+      <div class="flex items-center gap-2">
+        <div id="ai-engine-badge" class="hidden sm:flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-brand-100">
+          <span id="ai-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="ai-status-text">AI Engine Ready on Demand</span>
+        </div>
+        <button id="btn-clear-all" type="button" class="hidden text-xs font-semibold px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-white border border-white/15">
+          Clear Queue
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT COLUMN: Studio Settings & Controls (5 cols on desktop) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- 1. Multi-File Upload Dropzone -->
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-100 p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-sm font-bold text-brand-950 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center font-bold">1</span>
+            Select Garment Photos
+          </h2>
+          <span id="queue-count-badge" class="text-xs font-semibold text-brand-700 bg-brand-100 px-2.5 py-0.5 rounded-full">0 files</span>
+        </div>
+
+        <label id="drop-zone" for="file-input" class="group relative flex flex-col items-center justify-center w-full min-h-[132px] rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/50 hover:bg-brand-100/60 hover:border-brand-500 transition cursor-pointer p-4 text-center">
+          <input id="file-input" type="file" multiple accept="image/*" class="sr-only" />
+          <div class="w-11 h-11 rounded-2xl bg-brand-600 text-white flex items-center justify-center shadow-md group-hover:scale-105 transition mb-2.5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <p class="text-sm font-bold text-brand-950">Tap to Select Multiple Photos</p>
+          <p class="text-xs text-slate-500 mt-0.5">or drag &amp; drop product shots here (JPG, PNG, WebP)</p>
+        </label>
+      </div>
+
+      <!-- 2. Background Removal & Studio Backdrop -->
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-100 p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-brand-950 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center font-bold">2</span>
+            Background &amp; Studio Color
+          </h2>
+          <!-- Toggle AI BG Removal -->
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <span class="text-xs font-semibold text-slate-600">Remove BG</span>
+            <input id="toggle-bg-remove" type="checkbox" checked class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600 relative"></div>
+          </label>
+        </div>
+
+        <!-- Cutout Mode Selector -->
+        <div id="cutout-mode-panel" class="bg-brand-50/70 rounded-xl p-2.5 border border-brand-100 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-brand-900">Cutout Engine:</span>
+            <select id="cutout-engine-select" class="bg-white border border-brand-200 rounded-lg px-2 py-1 text-xs font-semibold text-brand-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="auto">AI Neural + Smart Fallback (Recommended)</option>
+              <option value="smart-backdrop">Fast Studio Backdrop Chroma/Edge</option>
+            </select>
+          </div>
+          <div id="fallback-sensitivity-row" class="hidden pt-1">
+            <div class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
+              <span>Backdrop Tolerance (for Smart Cutout)</span>
+              <span id="val-tolerance" class="font-bold text-brand-700">28%</span>
+            </div>
+            <input id="input-tolerance" type="range" min="10" max="60" value="28" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Backdrop Swatches -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-600">Studio Backdrop Fill</span>
+            <span id="selected-bg-label" class="text-xs font-bold text-brand-700">Pure White (#FFFFFF)</span>
+          </div>
+          <div class="grid grid-cols-6 gap-2">
+            <button type="button" data-bg="#FFFFFF" data-name="Pure White (#FFFFFF)" class="bg-swatch ring-2 ring-brand-600 ring-offset-2 h-10 rounded-xl border border-slate-300 bg-white shadow-xs transition active:scale-95" title="Pure White"></button>
+            <button type="button" data-bg="#F5F5F7" data-name="Soft Studio Grey (#F5F5F7)" class="bg-swatch h-10 rounded-xl border border-slate-300 bg-[#F5F5F7] shadow-xs transition active:scale-95" title="Soft Studio Grey"></button>
+            <button type="button" data-bg="#FAF6F0" data-name="Warm Cream (#FAF6F0)" class="bg-swatch h-10 rounded-xl border border-amber-200 bg-[#FAF6F0] shadow-xs transition active:scale-95" title="Warm Cream"></button>
+            <button type="button" data-bg="#F3E8FF" data-name="Pastel Lavender (#F3E8FF)" class="bg-swatch h-10 rounded-xl border border-brand-200 bg-[#F3E8FF] shadow-xs transition active:scale-95" title="Pastel Lavender"></button>
+            <button type="button" data-bg="transparent" data-name="Transparent PNG" class="bg-swatch h-10 rounded-xl border border-slate-300 checkerboard shadow-xs transition active:scale-95 flex items-center justify-center" title="Transparent">
+              <span class="text-[9px] font-extrabold bg-white/90 px-1 rounded text-slate-700">PNG</span>
+            </button>
+            <!-- Custom Color Picker -->
+            <label class="relative h-10 rounded-xl border border-brand-300 bg-gradient-to-tr from-brand-500 via-pink-400 to-amber-300 shadow-xs cursor-pointer flex items-center justify-center overflow-hidden active:scale-95" title="Custom Hex Color">
+              <input id="custom-bg-picker" type="color" value="#FFFFFF" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
+              <span class="text-[10px] font-extrabold text-white drop-shadow">HEX</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Photo Refinement Controls -->
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-100 p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-brand-950 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center font-bold">3</span>
+            Fabric &amp; Lighting Refine
+          </h2>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-auto-enhance" type="button" class="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-brand-100 text-brand-800 hover:bg-brand-200 active:scale-95 transition flex items-center gap-1">
+              <span>✨ Auto-Enhance</span>
+            </button>
+            <button id="btn-reset-filters" type="button" class="text-xs font-semibold px-2 py-1.5 rounded-xl text-slate-500 hover:bg-slate-100 active:scale-95 transition">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+          <!-- Brightness -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-600">Brightness</span>
+              <span id="val-brightness" class="font-bold text-brand-800">100%</span>
+            </div>
+            <input id="slider-brightness" type="range" min="70" max="140" value="100" class="w-full" />
+          </div>
+          <!-- Contrast -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-600">Contrast</span>
+              <span id="val-contrast" class="font-bold text-brand-800">100%</span>
+            </div>
+            <input id="slider-contrast" type="range" min="75" max="140" value="100" class="w-full" />
+          </div>
+          <!-- Saturation -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-600">Saturation (True Tone)</span>
+              <span id="val-saturation" class="font-bold text-brand-800">100%</span>
+            </div>
+            <input id="slider-saturation" type="range" min="70" max="135" value="100" class="w-full" />
+          </div>
+          <!-- Sharpness / Clarity -->
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-600">Fabric Sharpness</span>
+              <span id="val-sharpness" class="font-bold text-brand-800">0%</span>
+            </div>
+            <input id="slider-sharpness" type="range" min="0" max="100" value="0" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Listing Crop & Resize Presets -->
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-100 p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-brand-950 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center font-bold">4</span>
+            Listing Crop &amp; Dimensions
+          </h2>
+          <span id="selected-dim-badge" class="text-[11px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-lg border border-brand-200">1080 × 1350 px</span>
+        </div>
+
+        <!-- Aspect Ratio Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button type="button" data-ratio="4:5" data-w="1080" data-h="1350" class="ratio-btn active-ratio p-2.5 rounded-xl border-2 border-brand-600 bg-brand-50 text-left transition active:scale-95">
+            <div class="text-xs font-extrabold text-brand-950">4:5 Portrait</div>
+            <div class="text-[10px] text-brand-700 font-medium">1080×1350 Catalog</div>
+          </button>
+          <button type="button" data-ratio="1:1" data-w="1000" data-h="1000" class="ratio-btn p-2.5 rounded-xl border border-slate-200 hover:border-brand-300 bg-white text-left transition active:scale-95">
+            <div class="text-xs font-extrabold text-slate-800">1:1 Square</div>
+            <div class="text-[10px] text-slate-500 font-medium">1000×1000 Grid</div>
+          </button>
+          <button type="button" data-ratio="3:4" data-w="900" data-h="1200" class="ratio-btn p-2.5 rounded-xl border border-slate-200 hover:border-brand-300 bg-white text-left transition active:scale-95">
+            <div class="text-xs font-extrabold text-slate-800">3:4 Apparel</div>
+            <div class="text-[10px] text-slate-500 font-medium">900×1200 Standard</div>
+          </button>
+          <button type="button" data-ratio="9:16" data-w="1080" data-h="1920" class="ratio-btn p-2.5 rounded-xl border border-slate-200 hover:border-brand-300 bg-white text-left transition active:scale-95">
+            <div class="text-xs font-extrabold text-slate-800">9:16 Story</div>
+            <div class="text-[10px] text-slate-500 font-medium">1080×1920 Reel</div>
+          </button>
+          <button type="button" data-ratio="original" data-w="0" data-h="0" class="ratio-btn col-span-2 sm:col-span-2 p-2.5 rounded-xl border border-slate-200 hover:border-brand-300 bg-white text-left transition active:scale-95">
+            <div class="text-xs font-extrabold text-slate-800">Original Ratio (Max 1600px)</div>
+            <div class="text-[10px] text-slate-500 font-medium">Keep native camera aspect</div>
+          </button>
+        </div>
+
+        <!-- Fit Mode Toggle -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" data-fit="contain" class="fit-btn py-2 px-3 rounded-xl text-xs font-bold bg-brand-700 text-white shadow-xs transition">
+            Smart Fit + Padding
+          </button>
+          <button type="button" data-fit="cover" class="fit-btn py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Center Fill Crop
+          </button>
+        </div>
+
+        <!-- Padding Margin Slider -->
+        <div id="padding-control-row">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-600">Studio Padding Margin (No Cutoff)</span>
+            <span id="val-padding" class="font-bold text-brand-800">6%</span>
+          </div>
+          <input id="slider-padding" type="range" min="0" max="20" value="6" class="w-full" />
+        </div>
+      </div>
+
+      <!-- 5. Hosting Compression & Batch Action -->
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-100 p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-brand-950 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center font-bold">5</span>
+            Hosting Compression &amp; Export
+          </h2>
+          <span id="kb-estimate-badge" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+            Target ~95–140 KB
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-format="image/webp" data-ext="webp" class="fmt-btn py-2 px-2 rounded-xl text-xs font-extrabold bg-brand-700 text-white shadow-xs transition">
+            WebP (Smallest)
+          </button>
+          <button type="button" data-format="image/jpeg" data-ext="jpg" class="fmt-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            JPEG
+          </button>
+          <button type="button" data-format="image/png" data-ext="png" class="fmt-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            PNG (Lossless)
+          </button>
+        </div>
+
+        <div id="quality-slider-row">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-600">Compression Quality</span>
+            <span id="val-quality" class="font-bold text-brand-800">0.80 (80%)</span>
+          </div>
+          <input id="slider-quality" type="range" min="40" max="95" value="80" class="w-full" />
+        </div>
+
+        <!-- Primary Process Batch CTA -->
+        <button id="btn-process-batch" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm text-white bg-gradient-to-r from-brand-700 via-brand-600 to-purple-600 hover:from-brand-800 hover:to-purple-700 disabled:opacity-45 disabled:cursor-not-allowed shadow-lg shadow-brand-600/25 active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span id="btn-process-label">Select Photos to Start Batch</span>
+        </button>
+
+        <!-- Batch Progress Bar -->
+        <div id="batch-progress-wrapper" class="hidden space-y-1.5 pt-1">
+          <div class="flex justify-between text-xs font-semibold">
+            <span id="progress-status-text" class="text-brand-900">Initializing studio queue...</span>
+            <span id="progress-percent-text" class="text-brand-700">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-brand-100 rounded-full overflow-hidden">
+            <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-brand-600 to-purple-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT COLUMN: Live Inspector & Multi-File Queue Grid (7 cols on desktop) -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- Batch Summary & ZIP Download Toolbar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-100 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-extrabold text-brand-950">Batch Queue &amp; Live Comparison</h2>
+          <p id="batch-savings-summary" class="text-xs text-slate-500 mt-0.5">Upload garment photos to preview before/after &amp; hosting savings</p>
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button id="btn-preview-active" type="button" disabled class="flex-1 sm:flex-initial py-2.5 px-3.5 rounded-xl text-xs font-bold bg-brand-100 text-brand-800 hover:bg-brand-200 disabled:opacity-40 transition">
+            Re-Preview Selected
+          </button>
+          <button id="btn-download-zip" type="button" disabled class="flex-1 sm:flex-initial py-2.5 px-4 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-40 shadow-sm transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download All ZIP</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Item Large Before / After Comparison Stage -->
+      <div id="inspector-card" class="hidden bg-white rounded-2xl shadow-sm border border-brand-100 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded-md bg-brand-100 text-brand-800 text-[11px] font-bold">Inspector</span>
+            <h3 id="inspector-filename" class="text-xs sm:text-sm font-bold text-slate-800 truncate">garment.jpg</h3>
+          </div>
+          <!-- Before / After Toggle Pills -->
+          <div class="inline-flex rounded-xl bg-brand-50 p-1 border border-brand-200">
+            <button id="view-after-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-brand-700 text-white shadow-xs transition">
+              Edited Output
+            </button>
+            <button id="view-before-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold text-brand-800 hover:bg-brand-100 transition">
+              Original Photo
+            </button>
+          </div>
+        </div>
+
+        <!-- Stage Canvas Wrapper -->
+        <div class="relative w-full h-72 sm:h-96 rounded-2xl checkerboard border border-brand-100 overflow-hidden flex items-center justify-center">
+          <img id="inspector-img" alt="Garment Preview" class="max-w-full max-h-full object-contain transition-opacity duration-200" />
+          <div id="inspector-spinner" class="hidden absolute inset-0 bg-white/80 backdrop-blur-xs flex flex-col items-center justify-center gap-2">
+            <div class="w-9 h-9 border-4 border-brand-200 border-t-brand-700 rounded-full animate-spin"></div>
+            <span id="inspector-spinner-label" class="text-xs font-bold text-brand-900">Processing garment...</span>
+          </div>
+          <!-- Size Pill Overlay -->
+          <div id="inspector-size-pill" class="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-xs text-white text-[11px] font-semibold px-3 py-1.5 rounded-full shadow">
+            Original: 0 KB → Studio: Pending
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State Placeholder -->
+      <div id="empty-queue-state" class="bg-white rounded-2xl border border-brand-100 p-8 sm:p-12 text-center flex flex-col items-center justify-center">
+        <div class="w-16 h-16 rounded-3xl bg-brand-100 text-brand-700 flex items-center justify-center mb-4">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        </div>
+        <h3 class="text-base font-extrabold text-brand-950">Your Batch Queue is Ready</h3>
+        <p class="text-xs sm:text-sm text-slate-500 max-w-md mt-1.5 leading-relaxed">
+          Select multiple kurti, saree, dress, or apparel photos from your phone gallery. We will remove backgrounds, apply your studio backdrop, refine fabric clarity, resize to listing ratios, and compress for fast hosting.
+        </p>
+      </div>
+
+      <!-- Thumbnail Queue Grid -->
+      <div id="queue-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto py-4 px-4 text-center text-xs text-slate-400 border-t border-brand-100/80 bg-white/60">
+    Veda Fashion Hub • 100% Client-Side Batch Studio • Zero Server Uploads
+  </footer>
+
+  <!-- Main Application Logic (ES Module to load @imgly/background-removal cleanly with fallback) -->
+  <script type="module">
+    /**
+     * Veda Fashion Hub — Client-Side Batch Product Photo Studio
+     * Handles multi-file queuing, AI / Smart backdrop removal, fabric refinement,
+     * listing crop/padding resize, WebP/JPEG/PNG hosting compression, and ZIP bundling.
+     */
+
+    // --- Application State ---
+    const state = {
+      items: [], // Array of { id, file, name, origUrl, origSize, origWidth, origHeight, cutoutCanvas, processedBlob, processedUrl, processedSize, status, errorMsg, showOriginal }
+      activeId: null,
+      isProcessing: false,
+      aiModule: null,
+      aiLoadFailed: false,
+      settings: {
+        removeBg: true,
+        cutoutEngine: 'auto', // 'auto' | 'smart-backdrop'
+        tolerance: 28,
+        bgColor: '#FFFFFF',
+        bgLabel: 'Pure White (#FFFFFF)',
+        brightness: 100,
+        contrast: 100,
+        saturation: 100,
+        sharpness: 0,
+        ratio: '4:5',
+        targetW: 1080,
+        targetH: 1350,
+        fitMode: 'contain', // 'contain' | 'cover'
+        paddingPct: 6,
+        format: 'image/webp',
+        ext: 'webp',
+        quality: 0.80,
+      }
+    };
+
+    // --- DOM References ---
+    const dom = {
+      fileInput: document.getElementById('file-input'),
+      dropZone: document.getElementById('drop-zone'),
+      queueCountBadge: document.getElementById('queue-count-badge'),
+      btnClearAll: document.getElementById('btn-clear-all'),
+      toggleBgRemove: document.getElementById('toggle-bg-remove'),
+      cutoutModePanel: document.getElementById('cutout-mode-panel'),
+      cutoutEngineSelect: document.getElementById('cutout-engine-select'),
+      fallbackSensitivityRow: document.getElementById('fallback-sensitivity-row'),
+      inputTolerance: document.getElementById('input-tolerance'),
+      valTolerance: document.getElementById('val-tolerance'),
+      selectedBgLabel: document.getElementById('selected-bg-label'),
+      customBgPicker: document.getElementById('custom-bg-picker'),
+      sliderBrightness: document.getElementById('slider-brightness'),
+      valBrightness: document.getElementById('val-brightness'),
+      sliderContrast: document.getElementById('slider-contrast'),
+      valContrast: document.getElementById('val-contrast'),
+      sliderSaturation: document.getElementById('slider-saturation'),
+      valSaturation: document.getElementById('val-saturation'),
+      sliderSharpness: document.getElementById('slider-sharpness'),
+      valSharpness: document.getElementById('val-sharpness'),
+      btnAutoEnhance: document.getElementById('btn-auto-enhance'),
+      btnResetFilters: document.getElementById('btn-reset-filters'),
+      selectedDimBadge: document.getElementById('selected-dim-badge'),
+      paddingControlRow: document.getElementById('padding-control-row'),
+      sliderPadding: document.getElementById('slider-padding'),
+      valPadding: document.getElementById('val-padding'),
+      kbEstimateBadge: document.getElementById('kb-estimate-badge'),
+      qualitySliderRow: document.getElementById('quality-slider-row'),
+      sliderQuality: document.getElementById('slider-quality'),
+      valQuality: document.getElementById('val-quality'),
+      btnProcessBatch: document.getElementById('btn-process-batch'),
+      btnProcessLabel: document.getElementById('btn-process-label'),
+      batchProgressWrapper: document.getElementById('batch-progress-wrapper'),
+      progressStatusText: document.getElementById('progress-status-text'),
+      progressPercentText: document.getElementById('progress-percent-text'),
+      progressBarFill: document.getElementById('progress-bar-fill'),
+      batchSavingsSummary: document.getElementById('batch-savings-summary'),
+      btnPreviewActive: document.getElementById('btn-preview-active'),
+      btnDownloadZip: document.getElementById('btn-download-zip'),
+      inspectorCard: document.getElementById('inspector-card'),
+      inspectorFilename: document.getElementById('inspector-filename'),
+      viewAfterBtn: document.getElementById('view-after-btn'),
+      viewBeforeBtn: document.getElementById('view-before-btn'),
+      inspectorImg: document.getElementById('inspector-img'),
+      inspectorSpinner: document.getElementById('inspector-spinner'),
+      inspectorSpinnerLabel: document.getElementById('inspector-spinner-label'),
+      inspectorSizePill: document.getElementById('inspector-size-pill'),
+      emptyQueueState: document.getElementById('empty-queue-state'),
+      queueGrid: document.getElementById('queue-grid'),
+      aiStatusDot: document.getElementById('ai-status-dot'),
+      aiStatusText: document.getElementById('ai-status-text'),
+      toastContainer: document.getElementById('toast-container'),
+    };
+
+    // --- Utility Helpers ---
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-brand-900 text-white border-brand-700',
+        success: 'bg-emerald-800 text-white border-emerald-600',
+        warning: 'bg-amber-800 text-white border-amber-600',
+        error: 'bg-rose-800 text-white border-rose-600',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span>`;
+      dom.toastContainer.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 KB';
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function updateKbEstimate() {
+      const { format, quality, targetW, targetH } = state.settings;
+      const pixels = targetW > 0 ? targetW * targetH : 1200 * 1500;
+      const mp = pixels / 1_000_000;
+      if (format === 'image/png') {
+        dom.kbEstimateBadge.textContent = `Est. ~${Math.round(mp * 550)}–${Math.round(mp * 900)} KB (Lossless)`;
+      } else if (format === 'image/webp') {
+        const low = Math.max(35, Math.round(mp * quality * 95));
+        const high = Math.max(55, Math.round(mp * quality * 145));
+        dom.kbEstimateBadge.textContent = `Target ~${low}–${high} KB`;
+      } else {
+        const low = Math.max(50, Math.round(mp * quality * 135));
+        const high = Math.max(80, Math.round(mp * quality * 195));
+        dom.kbEstimateBadge.textContent = `Target ~${low}–${high} KB`;
+      }
+    }
+
+    // --- Load @imgly/background-removal Lazily with Fallback ---
+    async function getAiRemover() {
+      if (state.aiModule) return state.aiModule;
+      if (state.aiLoadFailed) return null;
+
+      try {
+        dom.aiStatusDot.className = 'w-2 h-2 rounded-full bg-brand-300 animate-ping';
+        dom.aiStatusText.textContent = 'Loading AI Model...';
+        // Import ESM bundle from jsDelivr CDN
+        const mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm');
+        const removeFn = mod.removeBackground || mod.default;
+        if (typeof removeFn === 'function') {
+          state.aiModule = removeFn;
+          dom.aiStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          dom.aiStatusText.textContent = 'AI Cutout Active';
+          return removeFn;
+        }
+        throw new Error('AI export missing');
+      } catch (err) {
+        console.warn('AI BG removal CDN unavailable, switching to Smart Backdrop Cutout fallback:', err);
+        state.aiLoadFailed = true;
+        dom.aiStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        dom.aiStatusText.textContent = 'Smart Studio Cutout Mode';
+        return null;
+      }
+    }
+
+    // --- Fallback Algorithm: Flood-Fill Edge-Seeded Backdrop & Chroma Cutout ---
+    // Samples the 4 corners & border strips of the photo to detect wall/floor backdrop color
+    // and removes connected background pixels while preserving interior garment details.
+    function runSmartBackdropFallback(imgElement, tolerancePct = 28) {
+      const maxDim = 1400;
+      let w = imgElement.naturalWidth;
+      let h = imgElement.naturalHeight;
+      if (w > maxDim || h > maxDim) {
+        const scale = maxDim / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(imgElement, 0, 0, w, h);
+
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const data = imageData.data;
+
+      // Sample border pixels (top, left, right edges) to estimate background color
+      let rSum = 0, gSum = 0, bSum = 0, sampleCount = 0;
+      const step = Math.max(1, Math.floor(w / 40));
+      for (let x = 0; x < w; x += step) {
+        const idxTop = x * 4;
+        rSum += data[idxTop]; gSum += data[idxTop + 1]; bSum += data[idxTop + 2];
+        sampleCount++;
+      }
+      for (let y = 0; y < Math.floor(h * 0.7); y += step) {
+        const idxL = (y * w) * 4;
+        const idxR = (y * w + (w - 1)) * 4;
+        rSum += data[idxL] + data[idxR];
+        gSum += data[idxL + 1] + data[idxR + 1];
+        bSum += data[idxL + 2] + data[idxR + 2];
+        sampleCount += 2;
+      }
+
+      const bgR = rSum / sampleCount;
+      const bgG = gSum / sampleCount;
+      const bgB = bSum / sampleCount;
+
+      const maxDist = (tolerancePct / 100) * 260;
+      const featherDist = maxDist * 1.28;
+      const visited = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      let head = 0, tail = 0;
+
+      function colorDist(idx) {
+        const dr = data[idx] - bgR;
+        const dg = data[idx + 1] - bgG;
+        const db = data[idx + 2] - bgB;
+        return Math.sqrt(dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11) * 1.65;
+      }
+
+      // Seed flood-fill from image perimeter
+      for (let x = 0; x < w; x++) {
+        const top = x;
+        const bot = (h - 1) * w + x;
+        if (!visited[top] && colorDist(top * 4) <= featherDist) { visited[top] = 1; queue[tail++] = top; }
+        if (!visited[bot] && colorDist(bot * 4) <= featherDist) { visited[bot] = 1; queue[tail++] = bot; }
+      }
+      for (let y = 0; y < h; y++) {
+        const left = y * w;
+        const right = y * w + (w - 1);
+        if (!visited[left] && colorDist(left * 4) <= featherDist) { visited[left] = 1; queue[tail++] = left; }
+        if (!visited[right] && colorDist(right * 4) <= featherDist) { visited[right] = 1; queue[tail++] = right; }
+      }
+
+      // BFS flood fill for connected background regions
+      while (head < tail) {
+        const pos = queue[head++];
+        const px = pos % w;
+        const py = (pos - px) / w;
+        const pIdx = pos * 4;
+        const dist = colorDist(pIdx);
+
+        if (dist <= maxDist) {
+          data[pIdx + 3] = 0;
+        } else if (dist <= featherDist) {
+          const alphaFactor = (dist - maxDist) / (featherDist - maxDist);
+          data[pIdx + 3] = Math.round(data[pIdx + 3] * alphaFactor);
+        }
+
+        // 4-connected neighbors
+        if (px > 0) {
+          const n = pos - 1;
+          if (!visited[n] && colorDist(n * 4) <= featherDist) { visited[n] = 1; queue[tail++] = n; }
+        }
+        if (px < w - 1) {
+          const n = pos + 1;
+          if (!visited[n] && colorDist(n * 4) <= featherDist) { visited[n] = 1; queue[tail++] = n; }
+        }
+        if (py > 0) {
+          const n = pos - w;
+          if (!visited[n] && colorDist(n * 4) <= featherDist) { visited[n] = 1; queue[tail++] = n; }
+        }
+        if (py < h - 1) {
+          const n = pos + w;
+          if (!visited[n] && colorDist(n * 4) <= featherDist) { visited[n] = 1; queue[tail++] = n; }
+        }
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+      return canvas;
+    }
+
+    // --- Helper: Load HTMLImageElement from URL ---
+    function loadImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    // --- Helper: Apply Convolution Sharpening on Canvas ---
+    function applySharpenFilter(ctx, width, height, amountPct) {
+      if (amountPct <= 0) return;
+      const mix = (amountPct / 100) * 0.65;
+      const srcData = ctx.getImageData(0, 0, width, height);
+      const dstData = ctx.createImageData(width, height);
+      const s = srcData.data;
+      const d = dstData.data;
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const idx = (y * width + x) * 4;
+          if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
+            d[idx] = s[idx];
+            d[idx + 1] = s[idx + 1];
+            d[idx + 2] = s[idx + 2];
+            d[idx + 3] = s[idx + 3];
+            continue;
+          }
+          const top = ((y - 1) * width + x) * 4;
+          const bot = ((y + 1) * width + x) * 4;
+          const left = (y * width + (x - 1)) * 4;
+          const right = (y * width + (x + 1)) * 4;
+
+          for (let c = 0; c < 3; c++) {
+            const sharpVal = s[idx + c] * 5 - (s[top + c] + s[bot + c] + s[left + c] + s[right + c]);
+            const blended = s[idx + c] * (1 - mix) + sharpVal * mix;
+            d[idx + c] = Math.min(255, Math.max(0, blended));
+          }
+          d[idx + 3] = s[idx + 3];
+        }
+      }
+      ctx.putImageData(dstData, 0, 0);
+    }
+
+    // --- Core Pipeline: Process a Single Queue Item ---
+    async function processSingleItem(item, onStepLabel) {
+      const cfg = state.settings;
+      const origImg = await loadImage(item.origUrl);
+
+      // Step A: Obtain Foreground Source (either Cutout or Original)
+      let subjectSource = origImg;
+
+      if (cfg.removeBg) {
+        // Reuse cached cutout if already computed for this item and engine
+        const cacheKey = `${cfg.cutoutEngine}_${cfg.cutoutEngine === 'smart-backdrop' ? cfg.tolerance : 'ai'}`;
+        if (item.cutoutCanvas && item.cutoutCacheKey === cacheKey) {
+          subjectSource = item.cutoutCanvas;
+        } else {
+          let cutoutSuccess = false;
+          if (cfg.cutoutEngine === 'auto') {
+            if (onStepLabel) onStepLabel('Removing background with AI...');
+            const aiRemove = await getAiRemover();
+            if (aiRemove) {
+              try {
+                const blob = await aiRemove(item.file);
+                const cutoutUrl = URL.createObjectURL(blob);
+                const cutoutImg = await loadImage(cutoutUrl);
+                const cCanvas = document.createElement('canvas');
+                cCanvas.width = cutoutImg.naturalWidth;
+                cCanvas.height = cutoutImg.naturalHeight;
+                cCanvas.getContext('2d').drawImage(cutoutImg, 0, 0);
+                URL.revokeObjectURL(cutoutUrl);
+
+                item.cutoutCanvas = cCanvas;
+                item.cutoutCacheKey = cacheKey;
+                subjectSource = cCanvas;
+                cutoutSuccess = true;
+              } catch (aiErr) {
+                console.warn('AI cutout failed on image, falling back to Smart Backdrop:', aiErr);
+              }
+            }
+          }
+
+          if (!cutoutSuccess) {
+            if (onStepLabel) onStepLabel('Applying smart studio cutout...');
+            item.cutoutCanvas = runSmartBackdropFallback(origImg, cfg.tolerance);
+            item.cutoutCacheKey = cacheKey;
+            subjectSource = item.cutoutCanvas;
+          }
+        }
+      }
+
+      // Step B: Determine Output Canvas Dimensions
+      const srcW = subjectSource.width || subjectSource.naturalWidth;
+      const srcH = subjectSource.height || subjectSource.naturalHeight;
+
+      let outW = cfg.targetW;
+      let outH = cfg.targetH;
+      if (cfg.ratio === 'original' || outW === 0 || outH === 0) {
+        const maxSide = 1600;
+        if (srcW > maxSide || srcH > maxSide) {
+          const s = maxSide / Math.max(srcW, srcH);
+          outW = Math.round(srcW * s);
+          outH = Math.round(srcH * s);
+        } else {
+          outW = srcW;
+          outH = srcH;
+        }
+      }
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = outW;
+      outCanvas.height = outH;
+      const ctx = outCanvas.getContext('2d');
+
+      // Step C: Fill Solid Backdrop Color (unless Transparent PNG)
+      const isTransparent = cfg.bgColor === 'transparent';
+      if (!isTransparent) {
+        ctx.fillStyle = cfg.bgColor;
+        ctx.fillRect(0, 0, outW, outH);
+      } else {
+        ctx.clearRect(0, 0, outW, outH);
+      }
+
+      // Step D: Apply Color/Lighting Refinement Filters
+      ctx.save();
+      ctx.filter = `brightness(${cfg.brightness}%) contrast(${cfg.contrast}%) saturate(${cfg.saturation}%)`;
+
+      // Step E: Calculate Crop / Smart Fit Geometry
+      if (cfg.fitMode === 'cover') {
+        // Center Fill Crop
+        const scale = Math.max(outW / srcW, outH / srcH);
+        const drawW = srcW * scale;
+        const drawH = srcH * scale;
+        const offsetX = (outW - drawW) / 2;
+        const offsetY = (outH - drawH) / 2;
+        ctx.drawImage(subjectSource, offsetX, offsetY, drawW, drawH);
+      } else {
+        // Smart Fit with Padding (prevents cutting off sleeves, hemlines, or dupattas)
+        const padFactor = 1 - (cfg.paddingPct / 100) * 2;
+        const availW = outW * Math.max(0.4, padFactor);
+        const availH = outH * Math.max(0.4, padFactor);
+        const scale = Math.min(availW / srcW, availH / srcH);
+        const drawW = srcW * scale;
+        const drawH = srcH * scale;
+        const offsetX = (outW - drawW) / 2;
+        const offsetY = (outH - drawH) / 2;
+        ctx.drawImage(subjectSource, offsetX, offsetY, drawW, drawH);
+      }
+      ctx.restore();
+
+      // Step F: Optional Fabric Sharpness Pass
+      if (cfg.sharpness > 0) {
+        if (onStepLabel) onStepLabel('Refining fabric sharpness...');
+        applySharpenFilter(ctx, outW, outH, cfg.sharpness);
+      }
+
+      // Step G: Compress & Encode to Target Hosting Format
+      if (onStepLabel) onStepLabel('Compressing for web hosting...');
+      const outputMime = isTransparent && cfg.format === 'image/jpeg' ? 'image/png' : cfg.format;
+      const blob = await new Promise((resolve) => {
+        outCanvas.toBlob(
+          (b) => resolve(b),
+          outputMime,
+          outputMime === 'image/png' ? undefined : cfg.quality
+        );
+      });
+
+      if (item.processedUrl) URL.revokeObjectURL(item.processedUrl);
+      item.processedBlob = blob;
+      item.processedUrl = URL.createObjectURL(blob);
+      item.processedSize = blob.size;
+      item.outputExt = outputMime === 'image/png' ? 'png' : cfg.ext;
+      item.status = 'done';
+    }
+
+    // --- File Ingestion ---
+    async function addFilesToQueue(fileList) {
+      const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+      if (files.length === 0) {
+        showToast('Please select valid image files (JPG, PNG, WebP).', 'warning');
+        return;
+      }
+
+      for (const file of files) {
+        const id = `item_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const origUrl = URL.createObjectURL(file);
+        state.items.push({
+          id,
+          file,
+          name: file.name,
+          origUrl,
+          origSize: file.size,
+          cutoutCanvas: null,
+          cutoutCacheKey: null,
+          processedBlob: null,
+          processedUrl: null,
+          processedSize: 0,
+          outputExt: state.settings.ext,
+          status: 'queued', // 'queued' | 'processing' | 'done' | 'error'
+          showOriginal: false,
+        });
+      }
+
+      if (!state.activeId && state.items.length > 0) {
+        state.activeId = state.items[0].id;
+      }
+
+      renderAll();
+      showToast(`Added ${files.length} garment photo${files.length > 1 ? 's' : ''} to studio queue.`, 'success');
+
+      // Automatically generate a live preview for the first selected item
+      const activeItem = state.items.find((i) => i.id === state.activeId);
+      if (activeItem && activeItem.status === 'queued' && !state.isProcessing) {
+        await previewSingleItem(activeItem.id);
+      }
+    }
+
+    async function previewSingleItem(itemId) {
+      const item = state.items.find((i) => i.id === itemId);
+      if (!item || state.isProcessing) return;
+
+      state.activeId = item.id;
+      item.status = 'processing';
+      renderInspector(true, 'Generating studio preview...');
+      renderQueueGrid();
+
+      try {
+        await processSingleItem(item, (label) => {
+          dom.inspectorSpinnerLabel.textContent = label;
+        });
+      } catch (err) {
+        console.error(err);
+        item.status = 'error';
+        showToast(`Could not process ${item.name}`, 'error');
+      }
+
+      renderAll();
+    }
+
+    // --- Sequential Batch Runner ---
+    async function runBatchQueue() {
+      if (state.isProcessing || state.items.length === 0) return;
+
+      state.isProcessing = true;
+      dom.btnProcessBatch.disabled = true;
+      dom.btnDownloadZip.disabled = true;
+      dom.batchProgressWrapper.classList.remove('hidden');
+
+      const total = state.items.length;
+      let completed = 0;
+
+      for (let i = 0; i < total; i++) {
+        const item = state.items[i];
+        state.activeId = item.id;
+        item.status = 'processing';
+
+        const pctStart = Math.round((i / total) * 100);
+        dom.progressStatusText.textContent = `Processing ${i + 1} of ${total}: ${item.name}`;
+        dom.progressPercentText.textContent = `${pctStart}%`;
+        dom.progressBarFill.style.width = `${pctStart}%`;
+
+        renderInspector(true, `Processing ${i + 1}/${total}...`);
+        renderQueueGrid();
+
+        // Yield briefly to keep mobile UI smooth
+        await new Promise((r) => setTimeout(r, 30));
+
+        try {
+          await processSingleItem(item, (stepText) => {
+            dom.progressStatusText.textContent = `[${i + 1}/${total}] ${stepText}`;
+            dom.inspectorSpinnerLabel.textContent = stepText;
+          });
+          completed++;
+        } catch (err) {
+          console.error('Batch item error:', err);
+          item.status = 'error';
+        }
+
+        const pctDone = Math.round(((i + 1) / total) * 100);
+        dom.progressPercentText.textContent = `${pctDone}%`;
+        dom.progressBarFill.style.width = `${pctDone}%`;
+        renderAll();
+      }
+
+      state.isProcessing = false;
+      dom.btnProcessBatch.disabled = false;
+      dom.progressStatusText.textContent = `Completed ${completed} of ${total} garment photos!`;
+      showToast(`Batch complete! ${completed} photos ready for hosting.`, 'success');
+    }
+
+    // --- Download Single & Download All ZIP ---
+    function downloadSingleItem(itemId) {
+      const item = state.items.find((i) => i.id === itemId);
+      if (!item || !item.processedUrl) return;
+      const baseName = item.name.replace(/\.[^/.]+$/, '');
+      const a = document.createElement('a');
+      a.href = item.processedUrl;
+      a.download = `${baseName}-veda-studio.${item.outputExt || state.settings.ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function downloadAllAsZip() {
+      const readyItems = state.items.filter((i) => i.status === 'done' && i.processedBlob);
+      if (readyItems.length === 0) {
+        showToast('Process your photos first before downloading ZIP.', 'warning');
+        return;
+      }
+
+      if (typeof JSZip === 'undefined') {
+        showToast('ZIP library still loading—please try again in a second.', 'warning');
+        return;
+      }
+
+      dom.btnDownloadZip.disabled = true;
+      const origText = dom.btnDownloadZip.innerHTML;
+      dom.btnDownloadZip.textContent = 'Creating ZIP...';
+
+      try {
+        const zip = new JSZip();
+        const folder = zip.folder('Veda-Fashion-Hub-Catalog');
+
+        readyItems.forEach((item, idx) => {
+          const baseName = item.name.replace(/\.[^/.]+$/, '');
+          const fileName = `${String(idx + 1).padStart(2, '0')}-${baseName}.${item.outputExt || state.settings.ext}`;
+          folder.file(fileName, item.processedBlob);
+        });
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const zipUrl = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = zipUrl;
+        a.download = `Veda-Fashion-Hub-Batch-${readyItems.length}-Photos.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(zipUrl), 5000);
+        showToast(`Downloaded ZIP with ${readyItems.length} optimized photos!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to build ZIP archive.', 'error');
+      } finally {
+        dom.btnDownloadZip.innerHTML = origText;
+        dom.btnDownloadZip.disabled = false;
+      }
+    }
+
+    // --- UI Rendering ---
+    function renderInspector(forceLoading = false, loadingMsg = 'Processing...') {
+      const item = state.items.find((i) => i.id === state.activeId);
+      if (!item) {
+        dom.inspectorCard.classList.add('hidden');
+        return;
+      }
+
+      dom.inspectorCard.classList.remove('hidden');
+      dom.inspectorFilename.textContent = item.name;
+
+      if (forceLoading || item.status === 'processing') {
+        dom.inspectorSpinner.classList.remove('hidden');
+        dom.inspectorSpinnerLabel.textContent = loadingMsg;
+      } else {
+        dom.inspectorSpinner.classList.add('hidden');
+      }
+
+      const showingOriginal = item.showOriginal || !item.processedUrl;
+      dom.inspectorImg.src = showingOriginal ? item.origUrl : item.processedUrl;
+
+      // Update toggle pill highlight
+      if (showingOriginal) {
+        dom.viewBeforeBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-brand-700 text-white shadow-xs transition';
+        dom.viewAfterBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold text-brand-800 hover:bg-brand-100 transition';
+      } else {
+        dom.viewAfterBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-brand-700 text-white shadow-xs transition';
+        dom.viewBeforeBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold text-brand-800 hover:bg-brand-100 transition';
+      }
+
+      // Size comparison pill
+      if (item.status === 'done' && item.processedSize > 0) {
+        const savedPct = Math.max(0, Math.round((1 - item.processedSize / item.origSize) * 100));
+        dom.inspectorSizePill.textContent = `${formatBytes(item.origSize)} → ${formatBytes(item.processedSize)} (${savedPct}% smaller)`;
+      } else {
+        dom.inspectorSizePill.textContent = `Original: ${formatBytes(item.origSize)} • Tap Process Batch`;
+      }
+    }
+
+    function renderQueueGrid() {
+      dom.queueGrid.innerHTML = '';
+
+      state.items.forEach((item) => {
+        const isActive = item.id === state.activeId;
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl border transition overflow-hidden flex flex-col ${
+          isActive ? 'border-brand-600 ring-2 ring-brand-500/25 shadow-md' : 'border-brand-100 shadow-xs hover:border-brand-300'
+        }`;
+
+        const displayUrl = !item.showOriginal && item.processedUrl ? item.processedUrl : item.origUrl;
+        const savedPct =
+          item.status === 'done' && item.processedSize > 0
+            ? Math.round((1 - item.processedSize / item.origSize) * 100)
+            : null;
+
+        let statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Queued</span>`;
+        if (item.status === 'processing') {
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 animate-pulse">Processing...</span>`;
+        } else if (item.status === 'done') {
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Ready</span>`;
+        } else if (item.status === 'error') {
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">Error</span>`;
+        }
+
+        card.innerHTML = `
+          <div class="relative h-48 checkerboard cursor-pointer group overflow-hidden flex items-center justify-center" data-action="inspect" data-id="${item.id}">
+            <img src="${displayUrl}" alt="${item.name}" class="max-w-full max-h-full object-contain transition-transform duration-200 group-hover:scale-105" />
+            <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+              ${statusBadge}
+              ${
+                item.processedUrl
+                  ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-900/75 text-white">${
+                      item.showOriginal ? 'BEFORE' : 'AFTER'
+                    }</span>`
+                  : ''
+              }
+            </div>
+            <button type="button" data-action="remove" data-id="${item.id}" class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/90 hover:bg-rose-600 hover:text-white text-slate-600 shadow flex items-center justify-center text-xs font-bold transition" title="Remove photo">
+              ✕
+            </button>
+          </div>
+
+          <div class="p-3 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold text-slate-800 truncate" title="${item.name}">${item.name}</p>
+              ${
+                savedPct !== null
+                  ? `<span class="shrink-0 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">${
+                      savedPct >= 0 ? `-${savedPct}%` : 'Optimized'
+                    }</span>`
+                  : ''
+              }
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span>Orig: <strong class="text-slate-700">${formatBytes(item.origSize)}</strong></span>
+              <span>Out: <strong class="text-brand-800">${
+                item.processedSize ? formatBytes(item.processedSize) : '—'
+              }</strong></span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+              <button type="button" data-action="toggle-compare" data-id="${item.id}" ${
+                !item.processedUrl ? 'disabled' : ''
+              } class="py-2 px-2 rounded-xl text-[11px] font-bold bg-brand-50 text-brand-800 hover:bg-brand-100 disabled:opacity-40 transition">
+                ${item.showOriginal ? 'Show Edited' : 'Before / After'}
+              </button>
+              <button type="button" data-action="download" data-id="${item.id}" ${
+                !item.processedUrl ? 'disabled' : ''
+              } class="py-2 px-2 rounded-xl text-[11px] font-extrabold bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-40 transition">
+                Download
+              </button>
+            </div>
+          </div>
+        `;
+
+        dom.queueGrid.appendChild(card);
+      });
+    }
+
+    function renderAll() {
+      const count = state.items.length;
+      dom.queueCountBadge.textContent = `${count} file${count === 1 ? '' : 's'}`;
+      dom.btnClearAll.classList.toggle('hidden', count === 0);
+      dom.emptyQueueState.classList.toggle('hidden', count > 0);
+      dom.btnProcessBatch.disabled = count === 0 || state.isProcessing;
+      dom.btnPreviewActive.disabled = count === 0 || state.isProcessing;
+
+      if (count === 0) {
+        dom.btnProcessLabel.textContent = 'Select Photos to Start Batch';
+        dom.batchSavingsSummary.textContent = 'Upload garment photos to preview before/after & hosting savings';
+        dom.btnDownloadZip.disabled = true;
+      } else {
+        dom.btnProcessLabel.textContent = `Process All ${count} Garment Photo${count === 1 ? '' : 's'}`;
+        const doneItems = state.items.filter((i) => i.status === 'done' && i.processedSize > 0);
+        dom.btnDownloadZip.disabled = doneItems.length === 0 || state.isProcessing;
+
+        if (doneItems.length > 0) {
+          const totalOrig = doneItems.reduce((acc, i) => acc + i.origSize, 0);
+          const totalNew = doneItems.reduce((acc, i) => acc + i.processedSize, 0);
+          const savedBytes = Math.max(0, totalOrig - totalNew);
+          const savedPct = totalOrig > 0 ? Math.round((savedBytes / totalOrig) * 100) : 0;
+          dom.batchSavingsSummary.innerHTML = `<span class="text-emerald-700 font-bold">${doneItems.length}/${count} ready</span> • Hosting size: <strong>${formatBytes(totalNew)}</strong> (Saved ${formatBytes(savedBytes)} / ${savedPct}%)`;
+        } else {
+          dom.batchSavingsSummary.textContent = `${count} photo${count === 1 ? '' : 's'} queued • Tap "Process All" to apply studio settings`;
+        }
+      }
+
+      renderInspector();
+      renderQueueGrid();
+    }
+
+    // --- Event Listeners ---
+    dom.fileInput.addEventListener('change', (e) => {
+      if (e.target.files?.length) {
+        addFilesToQueue(e.target.files);
+        e.target.value = '';
+      }
+    });
+
+    // Drag & Drop support
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dom.dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dom.dropZone.classList.add('border-brand-600', 'bg-brand-100');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      dom.dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dom.dropZone.classList.remove('border-brand-600', 'bg-brand-100');
+      });
+    });
+    dom.dropZone.addEventListener('drop', (e) => {
+      if (e.dataTransfer?.files?.length) {
+        addFilesToQueue(e.dataTransfer.files);
+      }
+    });
+
+    // Clear Queue
+    dom.btnClearAll.addEventListener('click', () => {
+      if (state.isProcessing) return;
+      state.items.forEach((item) => {
+        if (item.origUrl) URL.revokeObjectURL(item.origUrl);
+        if (item.processedUrl) URL.revokeObjectURL(item.processedUrl);
+      });
+      state.items = [];
+      state.activeId = null;
+      dom.batchProgressWrapper.classList.add('hidden');
+      renderAll();
+      showToast('Queue cleared.', 'info');
+    });
+
+    // BG Removal Toggle & Engine Select
+    dom.toggleBgRemove.addEventListener('change', (e) => {
+      state.settings.removeBg = e.target.checked;
+      dom.cutoutModePanel.classList.toggle('opacity-50', !e.target.checked);
+    });
+
+    dom.cutoutEngineSelect.addEventListener('change', (e) => {
+      state.settings.cutoutEngine = e.target.value;
+      dom.fallbackSensitivityRow.classList.toggle('hidden', e.target.value !== 'smart-backdrop');
+    });
+
+    dom.inputTolerance.addEventListener('input', (e) => {
+      state.settings.tolerance = Number(e.target.value);
+      dom.valTolerance.textContent = `${state.settings.tolerance}%`;
+    });
+
+    // Background Color Swatches
+    document.querySelectorAll('.bg-swatch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.bg-swatch').forEach((b) =>
+          b.classList.remove('ring-2', 'ring-brand-600', 'ring-offset-2')
+        );
+        btn.classList.add('ring-2', 'ring-brand-600', 'ring-offset-2');
+        state.settings.bgColor = btn.dataset.bg;
+        state.settings.bgLabel = btn.dataset.name;
+        dom.selectedBgLabel.textContent = btn.dataset.name;
+      });
+    });
+
+    dom.customBgPicker.addEventListener('input', (e) => {
+      const hex = e.target.value.toUpperCase();
+      document.querySelectorAll('.bg-swatch').forEach((b) =>
+        b.classList.remove('ring-2', 'ring-brand-600', 'ring-offset-2')
+      );
+      state.settings.bgColor = hex;
+      state.settings.bgLabel = `Custom (${hex})`;
+      dom.selectedBgLabel.textContent = `Custom (${hex})`;
+    });
+
+    // Refinement Sliders & Presets
+    dom.sliderBrightness.addEventListener('input', (e) => {
+      state.settings.brightness = Number(e.target.value);
+      dom.valBrightness.textContent = `${state.settings.brightness}%`;
+    });
+    dom.sliderContrast.addEventListener('input', (e) => {
+      state.settings.contrast = Number(e.target.value);
+      dom.valContrast.textContent = `${state.settings.contrast}%`;
+    });
+    dom.sliderSaturation.addEventListener('input', (e) => {
+      state.settings.saturation = Number(e.target.value);
+      dom.valSaturation.textContent = `${state.settings.saturation}%`;
+    });
+    dom.sliderSharpness.addEventListener('input', (e) => {
+      state.settings.sharpness = Number(e.target.value);
+      dom.valSharpness.textContent = `${state.settings.sharpness}%`;
+    });
+
+    // Fabric-safe Auto-Enhance Preset
+    dom.btnAutoEnhance.addEventListener('click', () => {
+      state.settings.brightness = 107;
+      state.settings.contrast = 108;
+      state.settings.saturation = 104;
+      state.settings.sharpness = 25;
+
+      dom.sliderBrightness.value = 107;
+      dom.valBrightness.textContent = '107%';
+      dom.sliderContrast.value = 108;
+      dom.valContrast.textContent = '108%';
+      dom.sliderSaturation.value = 104;
+      dom.valSaturation.textContent = '104%';
+      dom.sliderSharpness.value = 25;
+      dom.valSharpness.textContent = '25%';
+
+      showToast('Applied fabric-safe studio lighting & crispness.', 'success');
+      if (state.activeId && !state.isProcessing) previewSingleItem(state.activeId);
+    });
+
+    dom.btnResetFilters.addEventListener('click', () => {
+      state.settings.brightness = 100;
+      state.settings.contrast = 100;
+      state.settings.saturation = 100;
+      state.settings.sharpness = 0;
+
+      dom.sliderBrightness.value = 100;
+      dom.valBrightness.textContent = '100%';
+      dom.sliderContrast.value = 100;
+      dom.valContrast.textContent = '100%';
+      dom.sliderSaturation.value = 100;
+      dom.valSaturation.textContent = '100%';
+      dom.sliderSharpness.value = 0;
+      dom.valSharpness.textContent = '0%';
+
+      if (state.activeId && !state.isProcessing) previewSingleItem(state.activeId);
+    });
+
+    // Listing Ratio Presets
+    document.querySelectorAll('.ratio-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ratio-btn').forEach((b) => {
+          b.classList.remove('border-2', 'border-brand-600', 'bg-brand-50');
+          b.classList.add('border', 'border-slate-200', 'bg-white');
+        });
+        btn.classList.remove('border', 'border-slate-200', 'bg-white');
+        btn.classList.add('border-2', 'border-brand-600', 'bg-brand-50');
+
+        state.settings.ratio = btn.dataset.ratio;
+        state.settings.targetW = Number(btn.dataset.w);
+        state.settings.targetH = Number(btn.dataset.h);
+
+        dom.selectedDimBadge.textContent =
+          state.settings.targetW > 0
+            ? `${state.settings.targetW} × ${state.settings.targetH} px`
+            : 'Native Ratio (Max 1600px)';
+        updateKbEstimate();
+      });
+    });
+
+    // Fit Mode Toggle
+    document.querySelectorAll('.fit-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.fit-btn').forEach((b) => {
+          b.className = 'fit-btn py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        });
+        btn.className = 'fit-btn py-2 px-3 rounded-xl text-xs font-bold bg-brand-700 text-white shadow-xs transition';
+        state.settings.fitMode = btn.dataset.fit;
+        dom.paddingControlRow.classList.toggle('hidden', state.settings.fitMode !== 'contain');
+      });
+    });
+
+    dom.sliderPadding.addEventListener('input', (e) => {
+      state.settings.paddingPct = Number(e.target.value);
+      dom.valPadding.textContent = `${state.settings.paddingPct}%`;
+    });
+
+    // Output Format & Quality
+    document.querySelectorAll('.fmt-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.fmt-btn').forEach((b) => {
+          b.className = 'fmt-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        });
+        btn.className = 'fmt-btn py-2 px-2 rounded-xl text-xs font-extrabold bg-brand-700 text-white shadow-xs transition';
+        state.settings.format = btn.dataset.format;
+        state.settings.ext = btn.dataset.ext;
+        dom.qualitySliderRow.classList.toggle('hidden', state.settings.format === 'image/png');
+        updateKbEstimate();
+      });
+    });
+
+    dom.sliderQuality.addEventListener('input', (e) => {
+      const q = Number(e.target.value);
+      state.settings.quality = q / 100;
+      dom.valQuality.textContent = `${state.settings.quality.toFixed(2)} (${q}%)`;
+      updateKbEstimate();
+    });
+
+    // Inspector Before/After Buttons
+    dom.viewAfterBtn.addEventListener('click', () => {
+      const item = state.items.find((i) => i.id === state.activeId);
+      if (!item) return;
+      item.showOriginal = false;
+      renderAll();
+    });
+    dom.viewBeforeBtn.addEventListener('click', () => {
+      const item = state.items.find((i) => i.id === state.activeId);
+      if (!item) return;
+      item.showOriginal = true;
+      renderAll();
+    });
+
+    // Re-preview Selected & Process Batch & Download ZIP
+    dom.btnPreviewActive.addEventListener('click', () => {
+      if (state.activeId) previewSingleItem(state.activeId);
+    });
+    dom.btnProcessBatch.addEventListener('click', runBatchQueue);
+    dom.btnDownloadZip.addEventListener('click', downloadAllAsZip);
+
+    // Delegated Click Events on Queue Grid Cards
+    dom.queueGrid.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-action]');
+      if (!target) return;
+      const action = target.dataset.action;
+      const id = target.dataset.id;
+      const item = state.items.find((i) => i.id === id);
+      if (!item) return;
+
+      if (action === 'inspect') {
+        state.activeId = id;
+        if (item.status === 'queued' && !state.isProcessing) {
+          previewSingleItem(id);
+        } else {
+          renderAll();
+        }
+      } else if (action === 'toggle-compare') {
+        item.showOriginal = !item.showOriginal;
+        state.activeId = id;
+        renderAll();
+      } else if (action === 'download') {
+        downloadSingleItem(id);
+      } else if (action === 'remove') {
+        if (state.isProcessing) return;
+        if (item.origUrl) URL.revokeObjectURL(item.origUrl);
+        if (item.processedUrl) URL.revokeObjectURL(item.processedUrl);
+        state.items = state.items.filter((i) => i.id !== id);
+        if (state.activeId === id) {
+          state.activeId = state.items[0]?.id || null;
+        }
+        renderAll();
+      }
+    });
+
+    // Initial KB estimate calculation
+    updateKbEstimate();
+  </script>
+</body>
+</html>
+```
